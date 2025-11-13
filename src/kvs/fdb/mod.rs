@@ -3,7 +3,7 @@ mod cnf;
 use std::ops::Range;
 use std::sync::{Arc, LazyLock};
 
-use anyhow::{Result, bail, ensure};
+use anyhow::{bail, ensure, Result};
 use foundationdb::options::{DatabaseOption, MutationType};
 use foundationdb::{Database, RangeOption, Transaction as Tx};
 use futures::StreamExt;

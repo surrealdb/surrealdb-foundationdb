@@ -16,4 +16,3 @@ mod error;
 mod kvs;
 
 pub use composer::FoundationDBComposer;
-
