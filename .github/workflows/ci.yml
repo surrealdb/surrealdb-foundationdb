@@ -100,7 +100,7 @@ jobs:
   # ----------------------------------------
 
   test:
-    name: Test
+    name: Test workspace
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
