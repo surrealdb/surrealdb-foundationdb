@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+  merge_group:
+
+concurrency:
+  # Use github.run_id on main branch
+  # Use github.event.pull_request.number on pull requests, so it's unique per pull request
+  # Use github.ref on other branches, so it's unique per branch
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+permissions:
+  contents: read
+
+env:
+  RUST_VERSION: 1.91
+
+jobs:
+  # ----------------------------------------
+  # Code quality checks
+  # ----------------------------------------
+
+  format:
+    name: Check format
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup environment
+        uses: ./.github/actions/setup-environment
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  check:
+    name: Check workspace
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup environment
+        uses: ./.github/actions/setup-environment
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          components: clippy
+
+      - name: Setup database
+        uses: ./.github/actions/setup-database
+        with:
+          version: '7.3.69'
+
+      - name: Run Clippy
+        run: cargo check --locked --all-targets
+
+  clippy:
+    name: Check clippy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup environment
+        uses: ./.github/actions/setup-environment
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+          components: clippy
+
+      - name: Setup database
+        uses: ./.github/actions/setup-database
+        with:
+          version: '7.3.69'
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features --tests --benches --bins -- -D warnings
+
+  # ----------------------------------------
+  # Integration tests
+  # ----------------------------------------
+
+  test:
+    name: Test workspace
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout sources
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Setup environment
+        uses: ./.github/actions/setup-environment
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Setup database
+        uses: ./.github/actions/setup-database
+        with:
+          version: '7.3.69'
+
+      - name: Run unit tests
+        run: cargo test --locked

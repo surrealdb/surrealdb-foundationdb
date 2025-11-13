@@ -1,0 +1,43 @@
+[package]
+name = "surrealdb-foundationdb"
+version = "0.1.0"
+edition = "2021"
+authors = ["SurrealDB Team <support@surrealdb.com>"]
+description = "FoundationDB backend for SurrealDB"
+repository = "https://github.com/surrealdb/surrealdb-foundationdb"
+license = "Apache-2.0"
+
+[[bin]]
+name = "surreal-fdb"
+path = "src/main.rs"
+
+[dependencies]
+# SurrealDB dependencies - use workspace or git dependencies
+surrealdb-core = { git = "https://github.com/surrealdb/surrealdb", features = ["scripting"] }
+surrealdb-server = { git = "https://github.com/surrealdb/surrealdb" }
+
+# FoundationDB
+foundationdb = { version = "0.10.0", default-features = false, features = [
+    "embedded-fdb-include",
+    "fdb-7_4",
+] }
+
+# Core dependencies
+anyhow = "1.0"
+async-trait = "0.1"
+futures = "0.3"
+thiserror = "2.0"
+tokio = { version = "1.41", features = ["macros", "rt-multi-thread", "sync", "time"] }
+tracing = "0.1"
+
+[dev-dependencies]
+uuid = { version = "1.11", features = ["v4"] }
+temp-dir = "0.1"
+
+[profile.release]
+lto = true
+strip = true
+opt-level = 3
+panic = 'abort'
+codegen-units = 1
+
